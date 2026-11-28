@@ -21,6 +21,7 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
+from reportlab import rl_config
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import LETTER
@@ -171,7 +172,7 @@ def _change_row(change: Change) -> Table:
         chip_grid = Paragraph("", META)
 
     t = Table(
-        [[Paragraph(f"<b>{scene_label}</b>", CHANGE_LINE),
+        [[Paragraph(f"<b>{_esc(scene_label)}</b>", CHANGE_LINE),
           desc,
           chip_grid]],
         colWidths=[0.45 * inch, 4.6 * inch, 2.3 * inch],
@@ -264,6 +265,10 @@ def _describe_rich(change: Change) -> Paragraph:
         text += f" <font color='#999' size='8'>  p.{change.page}</font>"
 
     return Paragraph(text, CHANGE_LINE)
+
+
+# Belt and braces: no paragraph may fetch an image from another host.
+rl_config.trustedHosts = ['no-remote-images.invalid']
 
 
 def _esc(s: str) -> str:
@@ -362,7 +367,9 @@ def _header_block(new, old, *, n_visible: int, n_cast: int, n_set: int,
 
     # Line 4 (optional) — revision history
     if new.revision_history:
-        rh = " · ".join(f"<b>{c}</b> {d} — {p}"
+        # Text read from the uploaded PDF: escaped, so markup in it (an <img>
+        # tag that makes the server fetch a URL or read a file) stays text.
+        rh = " · ".join(f"<b>{_esc(c)}</b> {_esc(d)} — {_esc(p)}"
                         for d, c, p in new.revision_history)
         left.append(Paragraph(f"<b>Revisions:</b> {rh}", META))
 
@@ -610,7 +617,7 @@ def _set_change_row(change: Change) -> Table:
     scene_label = change.scene_number or "—"
     desc = _describe_rich(change)
     t = Table(
-        [[Paragraph(f"<b>{scene_label}</b>", CHANGE_LINE), desc]],
+        [[Paragraph(f"<b>{_esc(scene_label)}</b>", CHANGE_LINE), desc]],
         colWidths=[0.45 * inch, 6.9 * inch],
     )
     t.setStyle(TableStyle([
