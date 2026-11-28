@@ -284,7 +284,9 @@ def signup():
             )
             already = cur.rowcount == 0
             db.commit()
-        return jsonify({"ok": True, "already_registered": already})
+        # The same reply whether or not the address was already on the list,
+        # so the form can't be used to check who signed up.
+        return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
